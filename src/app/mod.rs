@@ -248,6 +248,7 @@ pub(crate) struct App {
     scroll_with_enter: bool,
     page_scroll_size: crate::config::PageScrollSize,
     max_width: Option<usize>,
+    center: bool,
     tab_title_max_filename_len: Option<usize>,
     tab_title_length: Option<i32>,
     file_picker_width: crate::picker_width::PickerWidthSpec,
@@ -443,6 +444,7 @@ impl App {
             scroll_with_enter: false,
             page_scroll_size: crate::config::PageScrollSize::default(),
             max_width: None,
+            center: false,
             tab_title_max_filename_len: None,
             tab_title_length: None,
             file_picker_width: crate::picker_width::DEFAULT_PICKER_WIDTH,
@@ -512,6 +514,10 @@ impl App {
 
     pub(crate) fn set_max_width(&mut self, max_width: Option<usize>) {
         self.max_width = max_width;
+    }
+
+    pub(crate) fn set_center(&mut self, center: bool) {
+        self.center = center;
     }
 
     pub(crate) fn set_tab_title_max_filename_len(&mut self, value: Option<usize>) {
@@ -636,6 +642,17 @@ impl App {
 
     pub(crate) fn max_width(&self) -> Option<usize> {
         self.max_width
+    }
+
+    /// Blank columns before each document line, which center the text column
+    /// in an inner content area `inner_width` cells wide when `center` is on.
+    pub(crate) fn content_left_padding(&self, inner_width: u16) -> u16 {
+        if !self.center {
+            return 0;
+        }
+        let text_width = self.render_width + self.line_number_gutter_width();
+        let padding = usize::from(inner_width).saturating_sub(text_width) / 2;
+        u16::try_from(padding).unwrap_or(0)
     }
 
     pub(crate) fn set_watch_from_config(&mut self, value: bool) {

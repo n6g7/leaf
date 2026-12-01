@@ -41,6 +41,7 @@ pub(crate) struct LeafConfig {
     pub(crate) editor: Option<String>,
     pub(crate) watch: Option<bool>,
     pub(crate) width: Option<usize>,
+    pub(crate) center: Option<bool>,
     pub(crate) extras: Vec<String>,
     #[serde(rename = "main-line-numbers")]
     pub(crate) main_line_numbers: Option<bool>,

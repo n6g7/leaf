@@ -283,6 +283,7 @@ theme = "ocean"              # arctic, forest, ocean, solarized-dark, or a custo
 editor = "nano"              # any editor in PATH
 watch = false                # auto-reload when opening a file
 width = 80                   # maximum content width (min: 20, default: terminal width)
+center = false               # center the content when it's narrower than the terminal
 extras = ["txt", "rs"]       # extra file types shown in the picker
 file-picker-width = "75%"    # width of the file picker (fuzzy + file browser)
 toc-filelist-width = "25%"   # width of the TOC and file-list side panels

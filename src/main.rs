@@ -58,6 +58,8 @@ pub(crate) use read_stdin_limited as read_stdin_with_limit;
 #[cfg(test)]
 pub(crate) use render::wrap_path_lines;
 #[cfg(test)]
+pub(crate) use resolve_center as test_resolve_center;
+#[cfg(test)]
 pub(crate) use resolve_main_line_numbers as test_resolve_main_line_numbers;
 #[cfg(test)]
 pub(crate) use resolve_tab_title_length_n as test_resolve_tab_title_length_n;
@@ -198,6 +200,10 @@ fn resolve_main_line_numbers(config_value: Option<bool>) -> bool {
     env_bool("LEAF_MAIN_LINE_NUMBERS")
         .or(config_value)
         .unwrap_or(false)
+}
+
+fn resolve_center(config_value: Option<bool>) -> bool {
+    env_bool("LEAF_CENTER").or(config_value).unwrap_or(false)
 }
 
 fn resolve_keep_soft_breaks(config_value: Option<bool>) -> bool {
@@ -398,6 +404,7 @@ fn main() -> Result<()> {
 
     let watch_from_config = user_config.watch.unwrap_or(false);
     let max_width = resolve_configured_width(cli_width, user_config.width);
+    let center = resolve_center(user_config.center);
     let main_line_numbers = resolve_main_line_numbers(user_config.main_line_numbers);
     let code_line_numbers = resolve_code_line_numbers(user_config.code_line_numbers);
     let keep_soft_breaks_pref = resolve_keep_soft_breaks(user_config.keep_soft_breaks);
@@ -698,6 +705,7 @@ fn main() -> Result<()> {
     app.set_last_content_hash(last_content_hash);
     app.set_watch_from_config(watch_from_config);
     app.set_max_width(max_width);
+    app.set_center(center);
     app.set_tab_title_max_filename_len(tab_title_max_filename_len);
     app.set_tab_title_length(tab_title_length);
     app.set_file_picker_width(file_picker_width);

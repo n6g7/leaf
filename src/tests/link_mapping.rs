@@ -491,10 +491,14 @@ fn clicks_match_drawn_links_across_scroll_gutter_and_toc() {
     let mut configs_with_hits = 0;
     let mut code_rows = 0;
     let (mut wide, mut emoji) = (0, 0);
-    for width in [44u16, 90] {
+    for (width, center) in [(44u16, false), (90, false), (44, true), (90, true)] {
         for gutter in [false, true] {
             for toc in [false, true] {
                 let mut app = app_for(DOC, 60);
+                if center {
+                    app.set_max_width(Some(30));
+                    app.set_center(true);
+                }
                 if gutter {
                     app.toggle_line_numbers();
                 }
@@ -513,7 +517,7 @@ fn clicks_match_drawn_links_across_scroll_gutter_and_toc() {
                         app.scroll_top();
                         app.scroll_down(scroll);
                         let label = format!(
-                            "w={width} h={height} gutter={gutter} toc={toc} scroll={}",
+                            "w={width} h={height} center={center} gutter={gutter} toc={toc} scroll={}",
                             app.scroll()
                         );
                         let (hits, rows, wide_cells, emoji_cells) =
