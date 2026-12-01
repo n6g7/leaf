@@ -1,9 +1,16 @@
 use super::{App, CodeBlockFlash};
-use crate::{clipboard::copy_to_clipboard, markdown::CodeBlockInfo};
+use crate::{
+    clipboard::copy_to_clipboard,
+    markdown::{CodeBlockInfo, Figure},
+};
 
 impl App {
     pub(crate) fn set_code_blocks(&mut self, code_blocks: Vec<CodeBlockInfo>) {
         self.code_blocks = code_blocks;
+    }
+
+    pub(crate) fn set_figures(&mut self, figures: Vec<Figure>) {
+        self.figures = figures;
     }
 
     pub(crate) fn is_code_select_mode(&self) -> bool {
@@ -94,6 +101,16 @@ impl App {
         } else {
             self.set_code_block_flash(CodeBlockFlash::CopyFailed);
         }
+    }
+
+    /// The code block drawn at screen cell (`col`, `row`), if any.
+    pub(crate) fn code_block_at_cell(&self, col: u16, row: u16) -> Option<usize> {
+        let line_idx = self.line_idx_at(col, row)?;
+        let inner = crate::render::inner_content_area(self.content_area);
+        let line_x = inner.x
+            + self.line_left_padding(line_idx, inner.width)
+            + self.line_number_gutter_width() as u16;
+        self.code_block_at(line_idx, col.checked_sub(line_x)?)
     }
 
     pub(crate) fn code_block_at(&self, line_idx: usize, inner_col: u16) -> Option<usize> {

@@ -498,6 +498,28 @@ fn parse_center() {
 }
 
 #[test]
+fn parse_figure_width() {
+    let config: LeafConfig = toml::from_str("figure-width = 120").unwrap();
+    assert_eq!(config.figure_width, Some(120));
+}
+
+#[test]
+fn resolve_figure_width_prefers_flag_then_env_var_then_config() {
+    std::env::remove_var("LEAF_FIGURE_WIDTH");
+    assert_eq!(test_resolve_figure_width(None, None), None);
+    assert_eq!(test_resolve_figure_width(None, Some(120)), Some(120));
+    assert_eq!(test_resolve_figure_width(None, Some(10)), Some(20));
+    assert_eq!(test_resolve_figure_width(Some(100), Some(120)), Some(100));
+
+    std::env::set_var("LEAF_FIGURE_WIDTH", "90");
+    assert_eq!(test_resolve_figure_width(None, Some(120)), Some(90));
+    assert_eq!(test_resolve_figure_width(Some(100), Some(120)), Some(100));
+    std::env::set_var("LEAF_FIGURE_WIDTH", "10");
+    assert_eq!(test_resolve_figure_width(None, Some(120)), Some(120));
+    std::env::remove_var("LEAF_FIGURE_WIDTH");
+}
+
+#[test]
 fn resolve_center_env_var_overrides_config() {
     std::env::remove_var("LEAF_CENTER");
     assert!(!test_resolve_center(None));

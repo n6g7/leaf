@@ -17,6 +17,7 @@ _leaf() {
         '-d[View git diff (positional path restricts scope)]::spec:(working cached staged)'
         '--diff[View git diff (positional path restricts scope)]::spec:(working cached staged)'
         '--width[Set maximum content width (min: 20)]:width:'
+        '--figure-width[Set maximum table and diagram width (min: 20)]:width:'
         '--picker[Open the file browser picker]'
         '--fuzzy[Open the fuzzy file picker (KEYWORD pre-fills the filter)]::keyword:'
         '-H[Open picker, or edit/remove/list file history]::action:(edit remove list)'

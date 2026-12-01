@@ -387,11 +387,11 @@ pub(crate) fn sync_render_width_for_app(
     ss: &SyntaxSet,
     themes: &ThemeSet,
 ) -> bool {
-    let render_width = effective_render_width_for_app(area_width, app);
-    app.sync_render_width(render_width, ss, themes)
+    let available_width = available_render_width_for_app(area_width, app);
+    app.sync_render_width(available_width, ss, themes)
 }
 
-fn effective_render_width_for_app(area_width: u16, app: &App) -> usize {
+fn available_render_width_for_app(area_width: u16, app: &App) -> usize {
     let content_width = if app.mode() == AppMode::Document && app.is_toc_visible() && app.has_toc()
     {
         usize::from(area_width.saturating_sub(app.toc_width_cells(area_width)))
@@ -399,16 +399,15 @@ fn effective_render_width_for_app(area_width: u16, app: &App) -> usize {
         usize::from(area_width)
     };
     let gutter = app.line_number_gutter_width();
-    let effective_width = content_width
+    content_width
         .saturating_sub(CONTENT_HORIZONTAL_PADDING as usize * 2)
         .saturating_sub(SCROLLBAR_WIDTH as usize)
-        .saturating_sub(gutter);
-    effective_width.min(app.max_width().unwrap_or(usize::MAX))
+        .saturating_sub(gutter)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::effective_render_width_for_app;
+    use super::available_render_width_for_app;
     use crate::{
         app::{App, AppMode},
         markdown::toc::TocEntry,
@@ -437,20 +436,20 @@ mod tests {
         app.toggle_toc();
 
         app.set_toc_width(PickerWidthSpec::Cells(24));
-        assert_eq!(effective_render_width_for_app(100, &app), 72);
+        assert_eq!(available_render_width_for_app(100, &app), 72);
 
         app.set_toc_width(PickerWidthSpec::Cells(40));
-        assert_eq!(effective_render_width_for_app(100, &app), 56);
+        assert_eq!(available_render_width_for_app(100, &app), 56);
     }
 
     #[test]
     fn render_width_does_not_reserve_toc_when_hidden_or_in_diff_mode() {
         let mut app = app_with_toc();
         app.set_toc_width(PickerWidthSpec::Cells(40));
-        assert_eq!(effective_render_width_for_app(100, &app), 97);
+        assert_eq!(available_render_width_for_app(100, &app), 97);
 
         app.toggle_toc();
         app.set_mode(AppMode::Diff);
-        assert_eq!(effective_render_width_for_app(100, &app), 97);
+        assert_eq!(available_render_width_for_app(100, &app), 97);
     }
 }

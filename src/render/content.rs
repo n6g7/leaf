@@ -136,11 +136,11 @@ pub(super) fn render_content_panel(f: &mut Frame, app: &mut App, area: Rect) {
         }
     }
 
-    let padding = app.content_left_padding(content_area.width);
-    if padding > 0 {
-        let blank = " ".repeat(usize::from(padding));
-        for line in &mut visible_lines {
-            line.spans.insert(0, Span::raw(blank.clone()));
+    for (offset, line) in visible_lines.iter_mut().enumerate() {
+        let padding = app.line_left_padding(scroll + offset, content_area.width);
+        if padding > 0 {
+            line.spans
+                .insert(0, Span::raw(" ".repeat(usize::from(padding))));
         }
     }
 

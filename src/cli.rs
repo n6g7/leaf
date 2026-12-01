@@ -47,6 +47,7 @@ pub(crate) struct CliOptions {
     pub(crate) editor: Option<String>,
     pub(crate) inline: Option<InlineSpec>,
     pub(crate) width: Option<usize>,
+    pub(crate) figure_width: Option<usize>,
     pub(crate) history: Option<HistoryAction>,
     pub(crate) fuzzy: bool,
     pub(crate) fuzzy_query: Option<String>,
@@ -109,6 +110,7 @@ pub(crate) fn usage_text() -> &'static str {
      \x20     --inline [SPEC]          Render to stdout (no TUI) [ansi|plain][:<width>]\n\
      \x20 -d, --diff [SPEC] [PATH]     View git diff [working|cached|<ref>] [<path>|<ref>]\n\
      \x20     --width <N>              Set maximum content width (min: 20)\n\
+     \x20     --figure-width <N>       Set maximum table and diagram width (min: 20)\n\
      \x20     --fuzzy [KEYWORD]        Open the fuzzy file picker (KEYWORD pre-fills the filter)\n\
      \x20     --picker                 Open the file browser picker\n\
      \x20 -H, --history [SPEC]         Open picker, or [edit|remove|list:<n>] file history\n\
@@ -278,6 +280,16 @@ pub(crate) fn parse_cli(args: &[String]) -> Result<CliOptions> {
             _ if arg.starts_with("--width=") => {
                 let value = &arg["--width=".len()..];
                 options.width = Some(parse_width_value(value)?);
+            }
+            "--figure-width" => {
+                let Some(value) = iter.next() else {
+                    anyhow::bail!("Missing value for --figure-width");
+                };
+                options.figure_width = Some(parse_width_value(value)?);
+            }
+            _ if arg.starts_with("--figure-width=") => {
+                let value = &arg["--figure-width=".len()..];
+                options.figure_width = Some(parse_width_value(value)?);
             }
             "--" => positional_only = true,
             _ if arg.starts_with('-') => anyhow::bail!("Unknown flag: {arg}"),

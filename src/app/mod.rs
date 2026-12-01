@@ -2,7 +2,7 @@ use crate::{
     markdown::{
         build_searchable_lines,
         toc::{toc_levels, TocEntry},
-        CodeBlockInfo, LinkId, LinkSpan,
+        CodeBlockInfo, Figure, LinkId, LinkSpan,
     },
     render::{build_status_bar, build_toc_line_with_index, toc_header_line},
     theme::{app_theme, current_theme_selection, theme_preset_index},
@@ -211,6 +211,7 @@ pub(crate) struct App {
     pub(super) theme_picker: ThemePickerState,
     pub(super) editor_picker: EditorPickerState,
     pub(super) render_width: usize,
+    figure_render_width: usize,
     pub(crate) content_area: Rect,
     pub(crate) toc_list_area: Option<Rect>,
     pub(crate) diff_tree_list_area: Option<Rect>,
@@ -227,6 +228,7 @@ pub(crate) struct App {
     screen_geometry_cache: Option<links::ScreenGeometryCacheKey>,
     pub(crate) hovered_link: Option<(usize, usize)>,
     pub(crate) code_blocks: Vec<CodeBlockInfo>,
+    figures: Vec<Figure>,
     pub(crate) code_select: Option<usize>,
     link_select: Option<LinkId>,
     code_block_flash: Option<(CodeBlockFlash, Instant)>,
@@ -248,6 +250,7 @@ pub(crate) struct App {
     scroll_with_enter: bool,
     page_scroll_size: crate::config::PageScrollSize,
     max_width: Option<usize>,
+    figure_width: Option<usize>,
     center: bool,
     tab_title_max_filename_len: Option<usize>,
     tab_title_length: Option<i32>,
@@ -407,6 +410,7 @@ impl App {
                 index: 0,
             },
             render_width: 80,
+            figure_render_width: 80,
             content_area: Rect::default(),
             toc_list_area: None,
             diff_tree_list_area: None,
@@ -423,6 +427,7 @@ impl App {
             screen_geometry_cache: None,
             hovered_link: None,
             code_blocks: Vec::new(),
+            figures: Vec::new(),
             code_select: None,
             link_select: None,
             code_block_flash: None,
@@ -444,6 +449,7 @@ impl App {
             scroll_with_enter: false,
             page_scroll_size: crate::config::PageScrollSize::default(),
             max_width: None,
+            figure_width: None,
             center: false,
             tab_title_max_filename_len: None,
             tab_title_length: None,
@@ -514,6 +520,10 @@ impl App {
 
     pub(crate) fn set_max_width(&mut self, max_width: Option<usize>) {
         self.max_width = max_width;
+    }
+
+    pub(crate) fn set_figure_width(&mut self, figure_width: Option<usize>) {
+        self.figure_width = figure_width;
     }
 
     pub(crate) fn set_center(&mut self, center: bool) {
@@ -640,19 +650,28 @@ impl App {
         self.mouse_capture
     }
 
-    pub(crate) fn max_width(&self) -> Option<usize> {
-        self.max_width
-    }
-
-    /// Blank columns before each document line, which center the text column
-    /// in an inner content area `inner_width` cells wide when `center` is on.
-    pub(crate) fn content_left_padding(&self, inner_width: u16) -> u16 {
+    /// Blank columns before document line `line_idx`, which center it and its
+    /// line number gutter in an inner content area `inner_width` cells wide
+    /// when `center` is on. Text lines share a column as wide as the render
+    /// width; each figure is centered on its own width.
+    pub(crate) fn line_left_padding(&self, line_idx: usize, inner_width: u16) -> u16 {
         if !self.center {
             return 0;
         }
-        let text_width = self.render_width + self.line_number_gutter_width();
-        let padding = usize::from(inner_width).saturating_sub(text_width) / 2;
-        u16::try_from(padding).unwrap_or(0)
+        let width = self
+            .figure_at(line_idx)
+            .map_or(self.render_width, |figure| figure.width);
+        let used = width + self.line_number_gutter_width();
+        u16::try_from(usize::from(inner_width).saturating_sub(used) / 2).unwrap_or(0)
+    }
+
+    fn figure_at(&self, line_idx: usize) -> Option<&Figure> {
+        let after = self
+            .figures
+            .partition_point(|figure| figure.lines.start <= line_idx);
+        self.figures[..after]
+            .last()
+            .filter(|figure| figure.lines.contains(&line_idx))
     }
 
     pub(crate) fn set_watch_from_config(&mut self, value: bool) {

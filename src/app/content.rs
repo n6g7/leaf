@@ -1,6 +1,6 @@
 use super::App;
 use crate::markdown::{
-    hash_file_contents, hash_str, parse_markdown_with_width, read_file_state, ParseResult,
+    hash_file_contents, hash_str, parse_markdown_with_widths, read_file_state, ParseResult,
 };
 use std::{
     path::PathBuf,
@@ -36,6 +36,7 @@ impl App {
             source_line_map,
             paragraph_map,
             code_blocks,
+            figures,
         } = parsed;
 
         self.plain_lines = build_searchable_lines(&lines)
@@ -50,6 +51,7 @@ impl App {
         self.hovered_link = None;
         self.copy_highlight = None;
         self.set_code_blocks(code_blocks);
+        self.figures = figures;
         self.code_select = None;
         self.set_line_maps(line_number_map, source_line_map, paragraph_map);
         self.refresh_static_caches();
@@ -70,6 +72,7 @@ impl App {
             source_line_map: self.source_line_map.clone(),
             paragraph_map: self.paragraph_map.clone(),
             code_blocks: self.code_blocks.clone(),
+            figures: self.figures.clone(),
         }
     }
 
@@ -316,11 +319,12 @@ impl App {
     pub(super) fn parse_current_source(&self, ss: &SyntaxSet, themes: &ThemeSet) -> ParseResult {
         let theme = current_syntect_theme(themes);
         let at = app_theme();
-        parse_markdown_with_width(
+        parse_markdown_with_widths(
             &self.source,
             ss,
             theme,
             self.render_width,
+            self.figure_render_width,
             &at.markdown,
             self.file_mode,
             self.code_line_numbers,
@@ -377,17 +381,24 @@ impl App {
         self.last_file_state = Some(state);
     }
 
+    /// Lays the document out for `available_width` columns: text up to the
+    /// configured max width, top-level figures up to the figure width.
     pub(crate) fn sync_render_width(
         &mut self,
-        render_width: usize,
+        available_width: usize,
         ss: &SyntaxSet,
         themes: &ThemeSet,
     ) -> bool {
-        let next_width = render_width.max(20);
-        if self.render_width == next_width {
+        let text_width = available_width.min(self.max_width.unwrap_or(usize::MAX));
+        let figure_width = self
+            .figure_width
+            .map_or(text_width, |width| available_width.min(width));
+        let (text_width, figure_width) = (text_width.max(20), figure_width.max(20));
+        if (self.render_width, self.figure_render_width) == (text_width, figure_width) {
             return false;
         }
-        self.render_width = next_width;
+        self.render_width = text_width;
+        self.figure_render_width = figure_width;
 
         if matches!(self.mode, crate::app::AppMode::Diff) {
             return true;
