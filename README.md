@@ -162,6 +162,9 @@ leaf -e code TESTING.md
 # Cap the content width (min: 20)
 leaf --width 100 TESTING.md
 
+# Let tables and mermaid diagrams grow wider than the text (min: 20)
+leaf --width 80 --figure-width 120 TESTING.md
+
 # Stream Markdown from another CLI tool
 claude "explain Rust lifetimes" | leaf
 
@@ -283,6 +286,7 @@ theme = "ocean"              # arctic, forest, ocean, solarized-dark, or a custo
 editor = "nano"              # any editor in PATH
 watch = false                # auto-reload when opening a file
 width = 80                   # maximum content width (min: 20, default: terminal width)
+figure-width = 120           # maximum width of tables and mermaid diagrams (default: width)
 center = false               # center the content when it's narrower than the terminal
 extras = ["txt", "rs"]       # extra file types shown in the picker
 file-picker-width = "75%"    # width of the file picker (fuzzy + file browser)

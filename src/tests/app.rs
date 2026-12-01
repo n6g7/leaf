@@ -85,6 +85,31 @@ fn stdin_read_is_rejected_when_over_limit() {
 }
 
 #[test]
+fn parse_cli_figure_width() {
+    let args = |extra: &[&str]| {
+        std::iter::once("leaf")
+            .chain(extra.iter().copied())
+            .map(String::from)
+            .collect::<Vec<_>>()
+    };
+    let options = parse_cli(&args(&["--width", "70", "--figure-width", "120"])).unwrap();
+    assert_eq!(options.width, Some(70));
+    assert_eq!(options.figure_width, Some(120));
+    let options = parse_cli(&args(&["--figure-width=100", "notes.md"])).unwrap();
+    assert_eq!(options.figure_width, Some(100));
+    assert_eq!(options.file_arg.as_deref(), Some("notes.md"));
+    assert_eq!(parse_cli(&args(&[])).unwrap().figure_width, None);
+
+    for bad in [
+        &["--figure-width"][..],
+        &["--figure-width", "10"],
+        &["--figure-width=wide"],
+    ] {
+        assert!(parse_cli(&args(bad)).is_err(), "{bad:?}");
+    }
+}
+
+#[test]
 fn parse_cli_accepts_update_on_its_own() {
     let args = vec!["leaf".to_string(), "--update".to_string()];
     let options = parse_cli(&args).unwrap();

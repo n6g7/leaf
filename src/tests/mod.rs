@@ -27,6 +27,7 @@ mod diff_render_fidelity;
 mod diff_search_preview;
 mod diff_view_rebuild;
 mod editor;
+mod figures;
 mod file_fuzzy;
 mod file_picker;
 mod history_picker;

@@ -60,6 +60,8 @@ pub(crate) use render::wrap_path_lines;
 #[cfg(test)]
 pub(crate) use resolve_center as test_resolve_center;
 #[cfg(test)]
+pub(crate) use resolve_figure_width as test_resolve_figure_width;
+#[cfg(test)]
 pub(crate) use resolve_main_line_numbers as test_resolve_main_line_numbers;
 #[cfg(test)]
 pub(crate) use resolve_tab_title_length_n as test_resolve_tab_title_length_n;
@@ -186,6 +188,17 @@ fn resolve_configured_width(
         }
     }
     config_width.map(|w| w.max(20))
+}
+
+fn resolve_figure_width(cli_width: Option<usize>, config_width: Option<usize>) -> Option<usize> {
+    cli_width
+        .or_else(|| {
+            std::env::var("LEAF_FIGURE_WIDTH")
+                .ok()
+                .and_then(|val| val.parse::<usize>().ok())
+                .filter(|&w| w >= 20)
+        })
+        .or(config_width.map(|w| w.max(20)))
 }
 
 fn env_bool(name: &str) -> Option<bool> {
@@ -364,6 +377,7 @@ fn main() -> Result<()> {
         editor: cli_editor,
         inline: mut inline_spec,
         width: cli_width,
+        figure_width: cli_figure_width,
         history,
         fuzzy: _fuzzy,
         fuzzy_query,
@@ -404,6 +418,7 @@ fn main() -> Result<()> {
 
     let watch_from_config = user_config.watch.unwrap_or(false);
     let max_width = resolve_configured_width(cli_width, user_config.width);
+    let figure_width = resolve_figure_width(cli_figure_width, user_config.figure_width);
     let center = resolve_center(user_config.center);
     let main_line_numbers = resolve_main_line_numbers(user_config.main_line_numbers);
     let code_line_numbers = resolve_code_line_numbers(user_config.code_line_numbers);
@@ -663,6 +678,7 @@ fn main() -> Result<()> {
         source_line_map,
         paragraph_map,
         code_blocks,
+        figures,
     } = parsed;
     let input_label = filename.clone();
     let mut app = App::new_with_source(
@@ -680,6 +696,7 @@ fn main() -> Result<()> {
     app.set_diff_line_numbers(main_line_numbers);
     app.set_links(link_urls, link_spans);
     app.set_code_blocks(code_blocks);
+    app.set_figures(figures);
     app.set_line_maps(line_number_map, source_line_map, paragraph_map);
     app.set_mode(app_mode);
     app.set_syntax_set(std::sync::Arc::clone(&ss_arc));
@@ -705,6 +722,7 @@ fn main() -> Result<()> {
     app.set_last_content_hash(last_content_hash);
     app.set_watch_from_config(watch_from_config);
     app.set_max_width(max_width);
+    app.set_figure_width(figure_width);
     app.set_center(center);
     app.set_tab_title_max_filename_len(tab_title_max_filename_len);
     app.set_tab_title_length(tab_title_length);

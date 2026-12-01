@@ -496,7 +496,9 @@ fn clicks_match_drawn_links_across_scroll_gutter_and_toc() {
             for toc in [false, true] {
                 let mut app = app_for(DOC, 60);
                 if center {
-                    app.set_max_width(Some(30));
+                    // The table is a 31-column figure, wider than the text.
+                    app.set_max_width(Some(20));
+                    app.set_figure_width(Some(60));
                     app.set_center(true);
                 }
                 if gutter {
@@ -657,7 +659,7 @@ fn seeded_geometry_matches_paragraph_rows_and_cells() {
             &lines,
             &ranges,
             first_line,
-            gutter,
+            |_| gutter,
             width as u16,
             height as u16,
         );
@@ -775,7 +777,7 @@ fn screen_geometry_coalesces_adjacent_cells_for_one_link() {
             link_id: LinkId(0),
         }],
     )]);
-    let geometry = crate::render::screen_geometry(&[line], &spans, 0, 0, 6, 1);
+    let geometry = crate::render::screen_geometry(&[line], &spans, 0, |_| 0, 6, 1);
 
     assert_eq!(geometry.links.len(), 1);
     assert_eq!(

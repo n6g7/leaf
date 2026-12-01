@@ -16,7 +16,7 @@ pub(super) struct ScreenGeometryCacheKey {
     width: u16,
     height: u16,
     gutter: usize,
-    padding: u16,
+    center: bool,
 }
 
 impl App {
@@ -76,7 +76,7 @@ impl App {
             width,
             height,
             gutter: self.line_number_gutter_width(),
-            padding: self.content_left_padding(width),
+            center: self.center,
         };
         if self.screen_geometry_cache == Some(key) {
             return;
@@ -85,7 +85,7 @@ impl App {
             lines,
             &self.link_spans_by_line,
             key.scroll,
-            key.gutter + usize::from(key.padding),
+            |line_idx| key.gutter + usize::from(self.line_left_padding(line_idx, width)),
             width,
             height,
         );

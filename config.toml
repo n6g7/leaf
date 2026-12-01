@@ -56,9 +56,18 @@ theme = "ocean"
 # Default: terminal width (no limit)
 # width = 80
 
+# Maximum width of tables and mermaid diagrams (number of columns)
+# Lets them grow wider than the text, up to the terminal width.
+# Indented ones (inside a blockquote, for example) keep the content width.
+# Priority: --figure-width flag > LEAF_FIGURE_WIDTH > this setting > content width
+# Minimum: 20
+# Default: content width (see width above)
+# figure-width = 120
+
 # Center the content in the terminal
 # Only has an effect when the content width is limited (see width above)
 # and the terminal is wider than that limit.
+# Tables and mermaid diagrams are each centered on their own width.
 # Priority: LEAF_CENTER > this setting > default (false)
 # Accepted env values: 1 = true, 0 = false (other values ignored)
 # Default: false

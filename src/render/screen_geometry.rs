@@ -27,7 +27,7 @@ pub(crate) fn screen_geometry(
     lines: &[Line<'_>],
     spans_by_line: &HashMap<usize, Vec<LinkSpan>>,
     first_line: usize,
-    gutter_width: usize,
+    leading_width: impl Fn(usize) -> usize,
     width: u16,
     height: u16,
 ) -> ScreenGeometry {
@@ -47,7 +47,7 @@ pub(crate) fn screen_geometry(
             .get(&line_idx)
             .map(Vec::as_slice)
             .unwrap_or(&[]);
-        let probe = probe_line(line, ranges, gutter_width);
+        let probe = probe_line(line, ranges, leading_width(line_idx));
         let rows = wrapped(vec![probe.clone()]).line_count(width);
         geometry
             .row_lines
@@ -96,7 +96,9 @@ fn wrapped<'a>(lines: Vec<Line<'a>>) -> Paragraph<'a> {
     Paragraph::new(lines).wrap(Wrap { trim: false })
 }
 
-fn probe_line<'a>(line: &'a Line<'_>, ranges: &[LinkSpan], gutter_width: usize) -> Line<'a> {
+/// `leading_width` counts the columns (padding and line number gutter) drawn
+/// before the line's own content.
+fn probe_line<'a>(line: &'a Line<'_>, ranges: &[LinkSpan], leading_width: usize) -> Line<'a> {
     let mut col = 0;
     let spans: Vec<Span<'a>> = line
         .styled_graphemes(Style::default())
@@ -104,12 +106,12 @@ fn probe_line<'a>(line: &'a Line<'_>, ranges: &[LinkSpan], gutter_width: usize) 
             let start = col;
             col += grapheme.symbol.cell_width() as usize;
             let owner = ranges.iter().position(|range| {
-                range.start_col + gutter_width <= start && start < range.end_col + gutter_width
+                range.start_col + leading_width <= start && start < range.end_col + leading_width
             });
             let style = owner.map_or_else(Style::default, |index| {
                 Style::default().fg(index_color(index))
             });
-            let style = match start.checked_sub(gutter_width) {
+            let style = match start.checked_sub(leading_width) {
                 Some(line_col) => style.bg(index_color(line_col)),
                 None => style,
             };

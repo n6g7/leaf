@@ -631,6 +631,11 @@ impl TableBuf {
         });
     }
 
+    /// Whether the table sits outside any list or blockquote.
+    pub(super) fn is_top_level(&self) -> bool {
+        self.prefix.is_empty()
+    }
+
     fn hline(
         &self,
         prefix: &[Span<'static>],

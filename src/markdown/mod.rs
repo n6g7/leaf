@@ -393,6 +393,28 @@ fn record_code_block(
     });
 }
 
+/// A top-level table or mermaid diagram. Figures are laid out with the figure
+/// width rather than the text width, and centered on their own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Figure {
+    pub(crate) lines: std::ops::Range<usize>,
+    pub(crate) width: usize,
+}
+
+fn record_figure(figures: &mut Vec<Figure>, lines: &[Line<'static>], start: usize) {
+    let mut end = lines.len();
+    while end > start && is_empty_line(&lines[end - 1]) {
+        end -= 1;
+    }
+    if end > start {
+        let width = lines[start..end].iter().map(Line::width).max().unwrap_or(0);
+        figures.push(Figure {
+            lines: start..end,
+            width,
+        });
+    }
+}
+
 #[derive(Clone, Default)]
 pub(crate) struct ParseResult {
     pub(crate) lines: Vec<Line<'static>>,
@@ -403,6 +425,7 @@ pub(crate) struct ParseResult {
     pub(crate) source_line_map: Vec<usize>,
     pub(crate) paragraph_map: Vec<usize>,
     pub(crate) code_blocks: Vec<CodeBlockInfo>,
+    pub(crate) figures: Vec<Figure>,
 }
 
 #[cfg(test)]
@@ -444,6 +467,33 @@ pub(crate) fn parse_markdown_with_width(
     code_line_numbers: bool,
     keep_soft_breaks: bool,
 ) -> ParseResult {
+    parse_markdown_with_widths(
+        src,
+        ss,
+        theme,
+        render_width,
+        render_width,
+        theme_colors,
+        file_mode,
+        code_line_numbers,
+        keep_soft_breaks,
+    )
+}
+
+/// Like [`parse_markdown_with_width`], with top-level tables and mermaid
+/// diagrams laid out to `figure_width` instead of `render_width`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn parse_markdown_with_widths(
+    src: &str,
+    ss: &syntect::parsing::SyntaxSet,
+    theme: &syntect::highlighting::Theme,
+    render_width: usize,
+    figure_width: usize,
+    theme_colors: &MarkdownTheme,
+    file_mode: bool,
+    code_line_numbers: bool,
+    keep_soft_breaks: bool,
+) -> ParseResult {
     let original_src = src;
     let (src, fm_pairs) = frontmatter::extract_frontmatter(src);
     let fm_byte_count = original_src.len() - src.len();
@@ -452,6 +502,7 @@ pub(crate) fn parse_markdown_with_width(
 
     let mut lines: Vec<Line<'static>> = Vec::new();
     let mut state = LineMapState::new();
+    let mut figures: Vec<Figure> = Vec::new();
 
     if let Some(ref pairs) = fm_pairs {
         let vertical = frontmatter::is_vertical(pairs);
@@ -550,16 +601,25 @@ pub(crate) fn parse_markdown_with_width(
         } else {
             blockquote_depth
         };
+        let table_is_figure =
+            !footnotes.is_active() && table.as_ref().is_some_and(TableBuf::is_top_level);
         if table.is_some()
             && handle_table_event(
                 &mut table,
                 &ev,
                 &mut lines,
-                render_width,
+                if table_is_figure {
+                    figure_width
+                } else {
+                    render_width
+                },
                 &mut link_urls,
                 &mut link_spans,
             )
         {
+            if table_is_figure && matches!(ev, MdEvent::End(TagEnd::Table)) {
+                record_figure(&mut figures, &lines, before);
+            }
             if lines.len() > before {
                 state.mark_table_lines(lines.len(), &lines);
             } else {
@@ -681,11 +741,17 @@ pub(crate) fn parse_markdown_with_width(
                     wraps = true;
                     layout
                 } else if code_lang == "mermaid" {
+                    let is_figure =
+                        blockquote_depth == 0 && list_stack.is_empty() && !footnotes.is_active();
                     let layout = push_mermaid_block_lines(
                         &mut lines,
                         &code_buf,
                         EmbeddedBlockCtx {
-                            render_width,
+                            render_width: if is_figure {
+                                figure_width
+                            } else {
+                                render_width
+                            },
                             theme: theme_colors,
                             blockquote_depth,
                             blockquote_colors: &blockquote_colors,
@@ -694,6 +760,9 @@ pub(crate) fn parse_markdown_with_width(
                         },
                         &mut item_stack,
                     );
+                    if is_figure {
+                        record_figure(&mut figures, &lines, rendered_start);
+                    }
                     code_buf.clear();
                     code_lang.clear();
                     layout
@@ -1094,6 +1163,7 @@ pub(crate) fn parse_markdown_with_width(
         source_line_map: state.source_line_map,
         paragraph_map: state.paragraph_map,
         code_blocks,
+        figures,
     }
 }
 

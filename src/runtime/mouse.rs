@@ -2,7 +2,7 @@ use crate::{
     app::{App, AppMode, EditorFlash, PathKind},
     clipboard::copy_to_clipboard,
     editor::{self, classify, open_in_editor, split_editor_cmd, EditorResult},
-    render::{inner_content_area, SCROLLBAR_WIDTH},
+    render::SCROLLBAR_WIDTH,
     terminal::TerminalSession,
 };
 use anyhow::Result;
@@ -178,16 +178,8 @@ pub(crate) fn handle_mouse_event_with(
                     let line_gesture = mouse
                         .modifiers
                         .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
-                    let gutter = app.line_number_gutter_width() as u16;
-                    let inner = inner_content_area(app.content_area);
-                    let inner_x = inner.x + app.content_left_padding(inner.width) + gutter;
                     let line_idx = app.line_idx_at(mouse.column, mouse.row);
-                    let block_hit = if mouse.column >= inner_x {
-                        let inner_col = mouse.column - inner_x;
-                        line_idx.and_then(|line_idx| app.code_block_at(line_idx, inner_col))
-                    } else {
-                        None
-                    };
+                    let block_hit = app.code_block_at_cell(mouse.column, mouse.row);
                     if let Some(block_idx) = block_hit {
                         app.exit_link_select_mode();
                         let code_line = line_idx
