@@ -136,6 +136,14 @@ pub(super) fn render_content_panel(f: &mut Frame, app: &mut App, area: Rect) {
         }
     }
 
+    let padding = app.content_left_padding(content_area.width);
+    if padding > 0 {
+        let blank = " ".repeat(usize::from(padding));
+        for line in &mut visible_lines {
+            line.spans.insert(0, Span::raw(blank.clone()));
+        }
+    }
+
     app.refresh_screen_geometry(&visible_lines, content_area.width, content_area.height);
     f.render_widget(
         Paragraph::new(visible_lines)

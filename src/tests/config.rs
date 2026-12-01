@@ -490,6 +490,29 @@ fn validate_hyper_link_prefix_graphemes() {
 }
 
 #[test]
+fn parse_center() {
+    let config: LeafConfig = toml::from_str("center = true").unwrap();
+    assert_eq!(config.center, Some(true));
+    let config: LeafConfig = toml::from_str(r#"theme = "ocean""#).unwrap();
+    assert_eq!(config.center, None);
+}
+
+#[test]
+fn resolve_center_env_var_overrides_config() {
+    std::env::remove_var("LEAF_CENTER");
+    assert!(!test_resolve_center(None));
+    assert!(test_resolve_center(Some(true)));
+
+    std::env::set_var("LEAF_CENTER", "1");
+    assert!(test_resolve_center(Some(false)));
+    std::env::set_var("LEAF_CENTER", "0");
+    assert!(!test_resolve_center(Some(true)));
+    std::env::set_var("LEAF_CENTER", "invalid");
+    assert!(test_resolve_center(Some(true)));
+    std::env::remove_var("LEAF_CENTER");
+}
+
+#[test]
 fn parse_keep_soft_breaks_true() {
     let toml = r#"keep-soft-breaks = true"#;
     let config: LeafConfig = toml::from_str(toml).unwrap();

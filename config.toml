@@ -56,6 +56,14 @@ theme = "ocean"
 # Default: terminal width (no limit)
 # width = 80
 
+# Center the content in the terminal
+# Only has an effect when the content width is limited (see width above)
+# and the terminal is wider than that limit.
+# Priority: LEAF_CENTER > this setting > default (false)
+# Accepted env values: 1 = true, 0 = false (other values ignored)
+# Default: false
+# center = false
+
 # Watch mode: automatically reload when the file changes
 # Only applies when opening a file (ignored for stdin)
 # Default: false

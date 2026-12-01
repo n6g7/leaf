@@ -179,7 +179,8 @@ pub(crate) fn handle_mouse_event_with(
                         .modifiers
                         .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
                     let gutter = app.line_number_gutter_width() as u16;
-                    let inner_x = inner_content_area(app.content_area).x + gutter;
+                    let inner = inner_content_area(app.content_area);
+                    let inner_x = inner.x + app.content_left_padding(inner.width) + gutter;
                     let line_idx = app.line_idx_at(mouse.column, mouse.row);
                     let block_hit = if mouse.column >= inner_x {
                         let inner_col = mouse.column - inner_x;
